@@ -14,9 +14,39 @@
   --color-accent: #2f6147;
   --color-text-muted: #4d6356;
   --color-error: #a23b2a;
+  --color-on-accent: #fffcf5;
+  --color-accent-hover: #173c2a;
+  --color-accent-tint: rgb(47 97 71 / 0.08);
+  --color-border: rgb(23 60 42 / 0.3);
+  --color-card-border: transparent;
+  --color-spinner-track: rgb(47 97 71 / 0.2);
 
   /** Effects */
   --radius-card: 12px;
   --shadow-card: 0 1px 3px rgb(23 60 42 / 0.08), 0 4px 12px rgb(23 60 42 / 0.06);
   --focus-ring: 2px solid var(--color-accent);
+
+  color-scheme: light;
+}
+
+/** Colors: dark palette (based on PipeLights). Set by data-theme on <html>. */
+:root[data-theme='dark'] {
+  --color-page-bg: #2b2928;
+  --color-surface: #1a1a1a;
+  --color-text: #f0f0f0;
+  --color-heading: #f0f0f0;
+  --color-accent: #f2c94c;
+  --color-text-muted: #b8b2ab;
+  --color-error: #ff8a7a;
+  /* Dark text on gold: #1a1a1a on #f2c94c is 11:1; light text on gold would fail. */
+  --color-on-accent: #1a1a1a;
+  --color-accent-hover: #f7da80;
+  --color-accent-tint: rgb(242 201 76 / 0.12);
+  --color-border: #8c8680;
+  --color-card-border: rgb(240 240 240 / 0.08);
+  --color-spinner-track: rgb(242 201 76 / 0.25);
+
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3);
+
+  color-scheme: dark;
 }

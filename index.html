@@ -4,6 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Botanika</title>
+    <script>
+      // Apply the saved theme before the first paint. Key and values match src/lib/theme.js.
+      (function () {
+        var theme = 'light';
+        try {
+          if (localStorage.getItem('botanika-theme') === 'dark') theme = 'dark';
+        } catch (error) {}
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

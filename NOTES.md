@@ -323,6 +323,163 @@ Not covered: Vercel (no deploy without your request to push), other browsers, re
 - Скриптом вставив у поле 81 символ `a` (в обхід `maxLength`) і натиснув Search: відповідь 400, видно «This search cannot be used. Please shorten it or try other words.», карток 0. Ще раз натиснув Search: нового запиту немає.
 - Прочитав помилки в консолі: помилок немає.
 
+## Feature 3
+
+### Prompt
+
+Додай до Botanika перемикач світлої й темної теми. Розмісти його праворуч у шапці поруч із назвою Botanika. Інтерфейс залиш англійською. Перемикач має бути доступним із клавіатури, мати видимий фокус і чітко показувати вибрану тему.
+
+Перед планом прочитай наявні CSS-змінні в `src/shared/styles/variables.css` і стилі шапки, карток, пошуку, фільтрів та повідомлень. Перевикористай наявні змінні й CSS Modules.
+
+Збережи поточну світлу палітру Botanika: фон `#F8F4EB`, поверхня карток `#FFFCF5`, текст і заголовки `#173C2A`, акцент `#2F6147`.
+
+Для темної теми використай палітру на основі PipeLights: графітовий фон `#2B2928`, поверхня карток `#1A1A1A`, світлий текст `#F0F0F0` і золотий акцент `#F2C94C`. У плані запропонуй, як застосувати кольори до поля пошуку, вибраних фільтрів, посилань, рамок фокусу й повідомлень. Перевір читабельність тексту, зокрема тексту на золотих кнопках. Залиши фотографії та їхнє кадрування як є.
+
+За замовчуванням показуй світлу тему, якщо користувач ще нічого не вибирав. Зберігай вибір у `localStorage`, щоб він залишався після перезавантаження. Пошук, фільтри й картки мають працювати в обох темах. Перемикання теми не повинно скидати поточний пошук або запускати новий запит до API.
+
+Готово, коли в Chrome можна:
+1. Відкрити Botanika без збереженого вибору та побачити світлу тему.
+2. Увімкнути темну тему й побачити, що шапка, пошук, фільтри, картки та посилання змінили оформлення.
+3. Перезавантажити сторінку й побачити, що темна тема збереглася.
+4. Перемкнутися назад на світлу тему, перезавантажити сторінку й побачити, що світла тема збереглася.
+5. Перейти до перемикача клавішею Tab і змінити тему з клавіатури.
+6. Виконати пошук, перемкнути тему та перевірити, що запит, вибрані фільтри й результати залишилися на місці.
+
+Перевір результат у браузері: покажи, що перевірив, що побачив і чого не перевірив. Покажи обидві теми з фото.
+Якщо в консолі є помилки, наведи їх.
+Перед планом спитай мене про все, що незрозуміло.
+Після затвердження плану спершу створи в NOTES.md розділ «Feature 3» з підрозділами Prompt, Plan changes і Plan.
+У Prompt встав цей промпт без змін.
+У Plan changes перелічи українською, що я просив змінити в плані, або напиши None.
+У Plan встав затверджений план без змін, тільки зроби його заголовки на три рівні нижчими.
+
+### Plan changes
+
+None
+
+### Plan
+
+#### Feature 3: Light and dark themes
+
+##### Context
+
+Botanika has one light palette in `src/shared/styles/variables.css`. Feature 3 adds a light/dark theme switch on the right side of the header, next to the `Botanika` title. The light palette stays as it is. The dark palette is based on PipeLights: background `#2B2928`, card surface `#1A1A1A`, text `#F0F0F0`, gold accent `#F2C94C`. The default is light when nothing is saved. The choice is saved in `localStorage` and survives a reload. A theme change must not reset the search or start a new API request. Photos and their cropping do not change. The UI stays in English.
+
+Decisions from the questions before this plan:
+- The switch is one button with `role="switch"`, a track with sun and moon icons, and the visible label `Dark theme`. Tab focuses it, Enter or Space toggles it.
+- Dark headings use the text color `#F0F0F0`. Gold is only for accents: links, selected filters, the Search button, focus rings, the spinner.
+
+##### Steps
+
+###### 1. NOTES.md
+
+Add a `Feature 3` section after `Feature 2` (before `Deployment`) with `Prompt` (the prompt verbatim), `Plan changes` (in Ukrainian; `None` if you approve without changes), and `Plan` (this plan verbatim, every heading three levels lower).
+
+###### 2. Theme variables: `src/shared/styles/variables.css`
+
+Replace the hard-coded colors in component CSS with new variables. Light values are the current ones, so the light theme looks the same.
+
+| Variable | Light (current) | Dark |
+|---|---|---|
+| `--color-page-bg` | `#f8f4eb` | `#2b2928` |
+| `--color-surface` | `#fffcf5` | `#1a1a1a` |
+| `--color-text` | `#173c2a` | `#f0f0f0` |
+| `--color-heading` | `#173c2a` | `#f0f0f0` |
+| `--color-accent` | `#2f6147` | `#f2c94c` |
+| `--color-text-muted` | `#4d6356` | `#b8b2ab` |
+| `--color-error` | `#a23b2a` | `#ff8a7a` |
+| new `--color-on-accent` (text on accent fill) | `#fffcf5` | `#1a1a1a` |
+| new `--color-accent-hover` (Search button hover) | `#173c2a` | `#f7da80` |
+| new `--color-accent-tint` (hover background) | `rgb(47 97 71 / 0.08)` | `rgb(242 201 76 / 0.12)` |
+| new `--color-border` (input, swatch) | `rgb(23 60 42 / 0.3)` | `#8c8680` |
+| new `--color-card-border` | `transparent` | `rgb(240 240 240 / 0.08)` |
+| new `--color-spinner-track` | `rgb(47 97 71 / 0.2)` | `rgb(242 201 76 / 0.25)` |
+| `--shadow-card` | current | `0 1px 3px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3)` |
+
+- Dark values go in `:root[data-theme='dark'] { … }`. `--focus-ring` stays `2px solid var(--color-accent)`, so it becomes gold in dark.
+- `color-scheme: light` in `:root`, `color-scheme: dark` in the dark block, so the native search clear button and scrollbars match.
+- The card gets a subtle border in dark because the card surface (`#1A1A1A`) is darker than the page and the shadow is weak there.
+
+Contrast (WCAG ratios, computed before the plan):
+- Dark: text on page 12.7:1, on card 15.3:1; gold links on card 11.0:1, on page 9.1:1; muted text 6.9:1 / 8.3:1; error 6.3:1 / 7.6:1; input border on page 4.0:1.
+- Text on gold buttons and the selected category: `#1A1A1A` on `#F2C94C` 11.0:1; on hover `#F7DA80` 12.7:1. Light text on gold would fail, so dark text is used.
+- Light stays: text 11.2:1, `#FFFCF5` on accent 7.0:1.
+
+###### 3. Apply variables in component CSS (CSS Modules only, no layout change)
+
+- `SearchPanel.module.css`:
+  - search field: surface background, text color, `--color-border` border, muted placeholder, gold/green focus ring;
+  - Search button: accent fill, `--color-on-accent` text, hover `--color-accent-hover`;
+  - category pills: accent outline and text; selected = accent fill + `--color-on-accent` text; hover `--color-accent-tint`;
+  - color swatches: `--color-border` border; selected = accent ring and surface background with accent border (as now).
+- `PhotoCard.module.css`: `border: 1px solid var(--color-card-border)`. Links keep `var(--color-accent)` (gold in dark).
+- `StatusMessage.module.css`: spinner track `--color-spinner-track`. Messages already use `--color-text` and `--color-error`.
+- `base.css`, `typography.css`: already use variables; no change.
+- Image styles and `object-fit` do not change.
+
+###### 4. Theme logic
+
+- New `src/lib/theme.js` (pure, tested): `THEME_STORAGE_KEY = 'botanika-theme'`, `parseTheme(value)` → `'dark'` only for `'dark'`, else `'light'`; `readStoredTheme(storage)` and `saveTheme(storage, theme)` with `try/catch` (blocked storage → light, no crash).
+- New `src/hooks/useTheme.js`: state initialized from `document.documentElement.dataset.theme`. `toggleTheme()` sets the state, sets `data-theme` on `<html>`, and saves to `localStorage`. Nothing is saved until the user toggles, so "no saved choice" stays empty.
+- `index.html`: a small inline script in `<head>` reads `localStorage['botanika-theme']` (in `try/catch`) and sets `data-theme` on `<html>` before the first paint. This prevents a light flash on reload in dark.
+
+###### 5. Switch UI
+
+- New `src/components/ThemeToggle/ThemeToggle.jsx` + `ThemeToggle.module.css`:
+  - `<button type="button" role="switch" aria-checked={isDark}>` with a visible text `Dark theme` and a track with inline SVG sun and moon icons (`aria-hidden`). The thumb (accent fill) sits on the sun in light and on the moon in dark; the active icon is in `--color-on-accent`.
+  - Visible `:focus-visible` ring via `--focus-ring`; hover uses `--color-accent-tint`.
+- `Header.jsx` / `Header.module.css`: a flex row with the `h1` on the left and `ThemeToggle` on the right, vertically centered. The subtitle stays below.
+- The theme state lives in `ThemeToggle` (via `useTheme`). `App` does not re-render on toggle, so `search`, the field text in `SearchPanel`, and `usePhotos` are not touched, and no request starts.
+
+###### 6. Tests (`node --test`, no new dependencies)
+
+- `src/lib/theme.test.js`: `parseTheme` for `'dark'`, `'light'`, `null`, other strings; `readStoredTheme` with a fake storage, an empty one, and one that throws; `saveTheme` writes the key and does not throw when storage throws.
+
+##### Verification
+
+Automated:
+1. `npm test`: all tests pass.
+2. `npm run build`: succeeds.
+
+In Chrome (new tab, `http://localhost:5173`, with `npm run dev:api` and `npm run dev`). I keep requests low because of the Unsplash limit.
+1. Remove `botanika-theme` from `localStorage`, reload: light theme, `data-theme` is `light`, switch `aria-checked="false"`. Screenshot with photos.
+2. Click the switch: header, search field, Search button, filters, cards and links change to the dark palette. Check computed colors of body, card, link, Search button, selected pill. Screenshot with photos.
+3. Reload: dark theme stays, `localStorage['botanika-theme'] === 'dark'`, no light flash visible.
+4. Switch to light, reload: light stays, stored value `light`.
+5. Keyboard: Tab from the page start to the switch, focus ring visible (screenshot), Space and Enter change the theme.
+6. Type `lavender`, pick Pink and Flowers, wait for results. Toggle the theme twice: field text, selected filters and cards stay; the network list shows no new `/api/photos` request.
+7. Check loading and error messages in dark (API with `API_DELAY_MS=3000`, then `API_FORCE_ERROR=1`): readable spinner and error text.
+8. Console: read messages and quote any errors.
+
+Not covered: other browsers, real mobile devices, Vercel (no deploy without your request), automated contrast audit tools (ratios are computed by formula).
+
+### Code review
+
+1. `src/components/Header/Header.module.css`: рядок `.top` не має `flex-wrap`, а `ThemeToggle` має `flex-shrink: 0`, тому на ширині 320 px назва Botanika разом із перемикачем (підпис `Dark theme` і повзунок) не вміщуються: сторінка прокручується вбік або перемикач обрізається. Рішення: варіант 1 — до 743 px приховати підпис `Dark theme` лише візуально, зберегти доступну назву, видимий фокус і керування з клавіатури; спершу відтворити проблему на 320 px. Виправлено в `src/components/ThemeToggle/ThemeToggle.module.css`: `.label` прихований тими самими правилами, що й `.visuallyHidden`, від 744 px підпис знову видно; відступ кнопки на мобільних — 4 px, від 744 px лівий відступ — 12 px; кнопка має `position: relative`.
+
+### After review
+
+- Виправити знахідку `/code-review` за варіантом 1: до 743 px приховати підпис `Dark theme` лише візуально, зберігши доступну назву, видимий фокус і керування з клавіатури.
+- Перед виправленням перевірити, чи відтворюється горизонтальна прокрутка або обрізання на 320 px.
+- Після виправлення перевірити на 320 і 375 px, що перемикач повністю видно, він стоїть праворуч і сторінка не прокручується вбік, а на 744 px — що підпис знову видно.
+
+### Browser check
+
+- Відкрив `http://localhost:5173` у новій вкладці, видалив `botanika-theme` з `localStorage` і перезавантажив сторінку: світла тема, `data-theme="light"`, фон `rgb(248, 244, 235)`, у перемикача `aria-checked="false"`, 12 карток, завантажено 12 з 12 фото.
+- Клікнув перемикач: темна тема. Фон сторінки `#2B2928`, картки й поле пошуку `#1A1A1A`, текст і заголовок `#F0F0F0`, посилання золоті `#F2C94C`, кнопка Search золота з текстом `#1A1A1A`, вибрана категорія — текст `#1A1A1A` на золотому фоні, рамка поля `#8C8680`, `color-scheme: dark`. У `localStorage` записано `dark`. Фото мають `object-fit: cover`, як і раніше. Запитів `/api/photos` після кліку не було.
+- Перезавантажив сторінку: темна тема збереглася, `data-theme="dark"`, `aria-checked="true"`. Окремо блимання світлої теми під час перезавантаження не перевіряв — бачив лише кінцевий стан.
+- Клікнув по шапці й натиснув Tab: фокус на перемикачі, навколо нього видно золоту рамку фокусу. Space перемкнув на світлу тему, Enter — на темну, ще раз Space — на світлу; фокус лишався на перемикачі.
+- Перезавантажив сторінку: світла тема збереглася, у `localStorage` — `light`.
+- Ввів `lavender`, вибрав Pink і Flowers, дочекався результатів. Двічі перемкнув тему кліком (на темну й назад на світлу): текст у полі, вибрані фільтри та 12 підписів карток не змінилися, кількість запитів `/api/photos` лишилася 4.
+- Завантаження й помилку в темній темі перевірив із підміненою відповіддю в браузері, без перезапуску API-сервера: замінив `fetch` для `/api/photos` на відповідь 502 із затримкою 5 с і запустив пошук `fern`. Видно «Loading photos…» із золотим спінером, потім «Could not load photos. Please try again later.» кольором `#FF8A7A`; текст читається. Після перевірки повернув оригінальний `fetch`.
+- Прочитав консоль після останнього завантаження сторінки: лише `[vite] connecting...` і `[vite] connected.`, помилок немає.
+- `npm test`: 68 з 68 тестів пройшли; `npm run build`: збірка успішна.
+- Після `/code-review` відтворив проблему: Chrome не звужує вікно до 320 px, тому завантажив сторінку в `iframe` шириною 320 і 375 px. На 320 px `scrollWidth` 317 при `clientWidth` 305 — горизонтальна прокрутка, правий край перемикача на 318 px — обрізаний. На 375 px переповнення не було.
+- Після виправлення: на 320 px `scrollWidth` 305 = `clientWidth` 305, перемикач 219–289 px, його правий край збігається з краєм контейнера; на 375 px 360 = 360, перемикач 274–344 px; в обох випадках підпис має розмір 1×1 px, у кнопки `role="switch"` і текстовий вміст `Dark theme`. На 744 px підпис видно (77×20 px), прокрутки вбік немає.
+- На 320 px клікнув по шапці й натиснув Tab: фокус на перемикачі з видимою рамкою. Space перемкнув на світлу тему, Enter — на темну.
+- Помилок у консолі немає. `npm test`: 68 з 68; `npm run build`: успішно.
+- Не перевіряв: справжній телефон і режим емуляції пристроїв у DevTools, озвучення назви скринрідером, інші браузери, Vercel.
+
 ## Deployment
 
 Продакшн: https://botanika-pi.vercel.app/

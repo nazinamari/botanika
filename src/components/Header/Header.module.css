@@ -3,6 +3,14 @@
   padding-bottom: 24px;
 }
 
+/* Title on the left, theme switch on the right. */
+.top {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .subtitle {
   margin-top: 4px;
   color: var(--color-text);

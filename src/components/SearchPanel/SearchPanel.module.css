@@ -17,7 +17,7 @@
   font: inherit;
   color: var(--color-text);
   background: var(--color-surface);
-  border: 1px solid rgb(23 60 42 / 0.3);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
 }
 
@@ -35,7 +35,7 @@
   padding: 10px 20px;
   font: inherit;
   font-weight: var(--fw-medium);
-  color: var(--color-surface);
+  color: var(--color-on-accent);
   cursor: pointer;
   background: var(--color-accent);
   border: 1px solid var(--color-accent);
@@ -43,7 +43,7 @@
 }
 
 .button:hover {
-  background: var(--color-heading);
+  background: var(--color-accent-hover);
 }
 
 .fieldset {
@@ -95,12 +95,12 @@
 }
 
 .pill:hover .pillLabel {
-  background: rgb(47 97 71 / 0.08);
+  background: var(--color-accent-tint);
 }
 
 .radio:checked + .pillLabel {
   font-weight: var(--fw-medium);
-  color: var(--color-surface);
+  color: var(--color-on-accent);
   background: var(--color-accent);
 }
 
@@ -124,14 +124,14 @@
 }
 
 .color:hover {
-  background: rgb(47 97 71 / 0.08);
+  background: var(--color-accent-tint);
 }
 
 .swatch {
   flex-shrink: 0;
   width: 24px;
   height: 24px;
-  border: 1px solid rgb(23 60 42 / 0.3);
+  border: 1px solid var(--color-border);
   border-radius: 50%;
 }
 
