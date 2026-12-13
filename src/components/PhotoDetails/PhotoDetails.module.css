@@ -1,0 +1,148 @@
+/* Native <dialog>, centered by the browser in the top layer.
+   No padding: .content fills the dialog, so a click on the <dialog> itself is a backdrop click. */
+.dialog {
+  width: min(960px, 100% - 32px);
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: hidden;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+/* Keep the page behind the modal still. */
+:global(html:has(dialog[open])) {
+  overflow: hidden;
+}
+
+/* Close row and photo keep their size; only .body scrolls, so Close is always on screen.
+   2px = top and bottom border of the dialog. */
+.content {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px - 2px);
+}
+
+.toolbar {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: flex-end;
+  padding: 8px;
+}
+
+.close {
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: var(--fw-medium);
+  line-height: 20px;
+  color: var(--color-accent);
+  cursor: pointer;
+  background: var(--color-surface);
+  border: 1px solid var(--color-accent);
+  border-radius: 999px;
+}
+
+.close:hover {
+  background: var(--color-accent-tint);
+}
+
+.close:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.media {
+  --photo-max-height: 60dvh;
+
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  padding: 0 16px;
+}
+
+@media (max-height: 599px) {
+  .media {
+    --photo-max-height: 40dvh;
+  }
+}
+
+/* The whole photo with its proportions: it fits the width and the height limit, never cropped. */
+.image {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: var(--photo-max-height);
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+/* Known proportions (--ratio = width / height, set inline): the box has its final size
+   before the image loads. Width = the smaller of the free width and the height limit × ratio. */
+.sized {
+  width: min(100%, var(--photo-max-height) * var(--ratio));
+  aspect-ratio: var(--ratio);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 12px 16px 16px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.description {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+/* Credit row: same layout as on the card. */
+.credit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-top: 4px;
+  color: var(--color-text-muted);
+}
+
+.author {
+  min-width: 0;
+}
+
+/* Must come before .source: same specificity, so the later rule wins. */
+.link {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.source {
+  margin-left: auto;
+  text-decoration: none;
+}
+
+.source:hover {
+  text-decoration: underline;
+}
+
+@media (min-width: 744px) {
+  .media {
+    padding: 0 24px;
+  }
+
+  .body {
+    padding: 16px 24px 24px;
+  }
+}

@@ -1,4 +1,5 @@
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -31,6 +32,43 @@
   -webkit-box-orient: vertical;
 }
 
+/* The caption button. Its ::after layer covers the card (the nearest positioned box),
+   so a click on the photo or the caption opens the details. */
+.trigger {
+  display: block;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.trigger::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.trigger:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The ring goes around the whole card: the caption's line clamp (overflow: hidden)
+   would clip an outline on the button text. */
+.trigger:focus-visible {
+  outline: none;
+}
+
+.trigger:focus-visible::after {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+  border-radius: var(--radius-card);
+}
+
 /* "Photo by [Name]" on the left, "Unsplash" on the right; wraps on narrow cards. */
 .credit {
   display: flex;
@@ -49,6 +87,9 @@
 
 /* Must come before .source: same specificity, so the later rule wins. */
 .link {
+  /* Above the .trigger::after layer, so the credit links open their own pages. */
+  position: relative;
+  z-index: 1;
   color: var(--color-accent);
   text-decoration: underline;
   text-underline-offset: 2px;

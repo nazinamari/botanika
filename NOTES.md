@@ -480,6 +480,148 @@ Not covered: other browsers, real mobile devices, Vercel (no deploy without your
 - Помилок у консолі немає. `npm test`: 68 з 68; `npm run build`: успішно.
 - Не перевіряв: справжній телефон і режим емуляції пристроїв у DevTools, озвучення назви скринрідером, інші браузери, Vercel.
 
+## Feature 4
+
+### Prompt
+
+Додай до Botanika модальне вікно з деталями фото. Клік по фото або підпису картки має відкривати деталі саме цієї картки. Перед планом прочитай `src/components/PhotoCard/PhotoCard.jsx` і `src/components/PhotoCard/PhotoCard.module.css`. Використай наявну картку як приклад оформлення та збережи окремі посилання на фотографа й Unsplash.
+
+У модальному вікні покажи збільшене фото, назву рослини або короткий підпис, повний опис за наявності й авторство з посиланнями. Якщо повний опис дублює заголовок, покажи його один раз. Використай дані, які вже є в картці. Текст інтерфейсу має бути англійською, а вікно має використовувати поточну світлу або темну палітру Botanika.
+
+Готово, коли в Chrome можна:
+1. Натиснути на картку й побачити деталі саме вибраного фото. Відкрити іншу картку й переконатися, що вікно показує її дані.
+2. Закрити вікно кнопкою Close, клавішею Esc і кліком по фону поза вікном. Перед кожною перевіркою відкрити його знову. Клік усередині вікна не закриває його.
+3. Відкрити картку без опису й перевірити, що у вікні немає undefined, null або порожніх полів.
+4. Відкрити й закрити вікно з клавіатури. Після закриття фокус повертається до елемента картки, який відкрив вікно.
+5. Перевірити вікно у світлій і темній темах та на вузькому екрані. Після закриття пошуковий запит, фільтри й результати залишаються на місці.
+
+Перевір результат у браузері: покажи, що перевірив, що побачив і чого не перевірив. Якщо в консолі є помилки, наведи їх.
+
+Перед планом спитай мене про все, що незрозуміло.
+Після затвердження плану спершу створи в NOTES.md розділ «Feature 4» з підрозділами Prompt, Plan changes і Plan.
+У Prompt встав цей промпт без змін.
+У Plan changes перелічи українською, що я просив змінити в плані, або напиши None.
+У Plan встав затверджений план без змін, тільки зроби його заголовки на три рівні нижчими.
+
+### Plan changes
+
+- Додати до перевірки вузький екран із невеликою висотою та фото з довгим описом: переконатися, що кнопка Close лишається доступною, опис і посилання авторства можна дочитати прокруткою, а клік усередині вікна не закриває його.
+
+### Plan
+
+#### Feature 4: Card details modal
+
+##### Context
+
+Visitors see only a small photo and a short caption on a card. Feature 4 opens a modal with the details of the selected card: a larger photo, the name or caption, the full description when it exists, and the credits. It uses the data that the card already has. No new API fields. The modal uses the current light or dark palette. UI text is English.
+
+##### Steps
+
+###### 1. NOTES.md
+
+- Add `## Feature 4` after Feature 3 and before `## Deployment`, with `### Prompt` (the prompt unchanged), `### Plan changes` (Ukrainian, or `None`) and `### Plan` (this plan unchanged; headings three levels lower).
+
+###### 2. Details data: new `src/lib/details.js` (pure, tested)
+
+- `getDetails(photo)` returns `{ title, titleKind, description }`.
+  - `title` and `titleKind` come from `getCaption(photo)` (`src/lib/caption.js`), the same as the card.
+  - `description`: `photo.description`, else `photo.altDescription`, trimmed, in sentence case. It is `null` when both are empty, or when it matches the title (compare without case, extra spaces and a final period). So a repeated text shows once.
+- New `src/lib/details.test.js` (`node --test`): plant name + description; description equal to the title; only `altDescription`; both null; whitespace-only texts; trailing period difference.
+
+###### 3. Shared credit links
+
+- Move `UTM`, `UNSPLASH_URL` and `withUtm()` from `PhotoCard.jsx` to new `src/lib/unsplashLinks.js`. `PhotoCard` and the modal import them. Card output does not change.
+
+###### 4. Card trigger: `PhotoCard.jsx` + `PhotoCard.module.css`
+
+- New prop `onOpen(photo, triggerElement)`.
+- Inside the existing `h2`, the caption text becomes `<button type="button" class="trigger">`. The `h2`, its typography classes and the 2-line clamp stay.
+- `.card` gets `position: relative`. `.trigger::after` is `position: absolute; inset: 0`, so it covers the photo and the card body. A click on the photo or the caption presses the button.
+- Credit links get `position: relative; z-index: 1`, so they stay above the layer and open their own pages.
+- Button reset: no background, no border, no padding, `font: inherit`, `color: inherit`, `text-align: left`, `cursor: pointer`. Visible `:focus-visible` ring via `--focus-ring`. Hover: caption underline.
+- One Tab stop per card for the trigger, plus the two credit links as now.
+
+###### 5. Modal: new `src/components/PhotoDetails/PhotoDetails.jsx` + `PhotoDetails.module.css`
+
+- Native `<dialog>`, opened with `showModal()` in `useEffect` on mount. This gives the top layer, a focus trap inside the page, `inert` background and Esc. No new dependency.
+- `aria-labelledby` points to the title. The `Close` button gets focus first (`autoFocus`).
+- Closing: `Close` button and Esc call `dialog.close()`; the `close` event calls `onClose()`. Click outside: a click whose target is the `<dialog>` itself (the backdrop area). The dialog has no padding; an inner wrapper holds all content, so clicks inside never target the dialog. The click must also start on the backdrop (`pointerdown` check), so a text selection dragged outside does not close it.
+- Content order: `Close` button (top right) → photo → title (`captionName` or `captionText`, as on the card) → description (only if not `null`) → credits ("Photo by [Name]" and a separate "Unsplash" link, same markup and `rel`/`target` as the card).
+- Photo: `urls.regular`, `width`/`height` from the data, `alt` as on the card, `background-color: photo.color` while loading. `object-fit: contain`, `width: auto`, `max-width: 100%`, `max-height: 60dvh`, centered: the whole photo with its proportions, no crop. No zoom.
+- Layout: dialog `width: min(960px, 100% - 32px)`, `max-height: calc(100dvh - 32px)`, flex column. The `Close` row stays at the top, outside the scroll area, so it is always visible. The photo does not shrink below its fitted size; the text block (title, description, credits) has `overflow-y: auto` and `min-height: 0`, so a long description and the credit links can be read by scrolling. On a narrow screen the dialog fits the width.
+- Short screens: below 600px of height the photo limit drops to `40dvh`, so the text block keeps space to scroll.
+- Palette: `--color-surface` background, `--color-text`/`--color-heading` text, `--color-card-border` border, `--radius-card`, `--shadow-card`, links `--color-accent`. `::backdrop` is a fixed `rgb(0 0 0 / 0.6)` in both themes.
+- Page scroll lock while open: `:global(html:has(dialog[open])) { overflow: hidden; }` in the module CSS.
+
+###### 6. State and focus return: `PhotoGrid.jsx`
+
+- `PhotoGrid` keeps `selectedPhoto` in state and the trigger element in a ref. It passes `onOpen` to each card and renders `<PhotoDetails>` while a photo is selected.
+- `onClose`: clear the state, then focus the saved trigger button (Chrome does this for a native dialog too; the explicit call makes it reliable).
+- The state lives in `PhotoGrid`, not `App`, so `search`, `SearchPanel` text and `usePhotos` are not touched. Opening and closing starts no request.
+
+###### Decisions you did not specify
+
+- Description = `description`, else `altDescription` (you did not answer that question; I used the recommended option). Reason: `description` is often empty, and `alt_description` is the only full text for many photos.
+- Native `<dialog>` instead of a custom portal. Reason: Esc, focus trap and top layer come from the browser.
+- Page scroll is locked while the modal is open. Reason: the background should not move under the modal.
+- Credit helpers move to `src/lib/unsplashLinks.js`. Reason: the card and the modal must build the same links.
+- The photo keeps at most 60% of the screen height, the text block scrolls. Reason: the title and credits stay visible with a tall photo.
+
+##### Verification
+
+Automated:
+1. `npm test`: all tests pass.
+2. `npm run build`: succeeds.
+
+In Chrome (new tab, `http://localhost:5173`, with `npm run dev:api` and `npm run dev`). I keep requests low because of the Unsplash limit.
+1. Click the photo of card 1: the modal shows its photo, title, description, credits. Close. Click the caption of card 2: the modal shows card 2 data. Compare titles and the photographer with the cards.
+2. Open, click `Close` → closed. Open, press Esc → closed. Open, click the dark backdrop → closed. Open, click the photo, the title and the text inside → stays open.
+3. Find a card without description and alt (or check texts in the DOM): the modal has no `undefined`, `null`, or empty elements. If no such card exists in the results, I check the case with a mocked `fetch` response and say so.
+4. Keyboard: Tab to a card trigger, focus ring visible, Enter opens, focus on `Close`, Tab stays inside the modal, Esc closes, `document.activeElement` is the same trigger. Repeat with Space and the `Close` button.
+5. Light and dark themes: screenshots of the open modal; computed background and text colors match the palette.
+6. Narrow screen (320 and 375 px via an `iframe`, as in Feature 3): the modal fits the width, the photo is not cropped, a long description scrolls, no horizontal page scroll.
+7. Narrow and short screen (`iframe` 320 × 480 px) with a photo that has a long description (a real one, or a mocked long text if none is long enough; I say which): `Close` is visible and clickable without scrolling; the text block scrolls to the end of the description and both credit links; scrolling and clicking inside the modal (text, photo, scroll area) do not close it; `Close` then closes it.
+8. Enter a search with a color and a category, open and close the modal: field text, filters and cards stay; no new `/api/photos` request.
+9. Console: read messages and quote any errors.
+
+Not covered: other browsers, real mobile devices, screen reader output, Vercel.
+
+### Code review
+
+1. `src/lib/details.js`: якщо `description` повторює заголовок, опис ставав `null`, і `altDescription` не перевірявся. Тому вікно могло не показати єдиний повний текст фото: наприклад, `description: 'Morning light'` і `altDescription: 'close-up of green leaves with water drops'` давали лише заголовок «Morning light». Рішення: виправити. Якщо `description` порожній або повторює заголовок, перевірити `altDescription`; показати перший непорожній опис, що відрізняється від заголовка, або пропустити блок опису. Додати тест, де `description` дублює заголовок, а `altDescription` містить додатковий текст.
+2. `src/components/PhotoDetails/PhotoDetails.module.css`: у фото `width: auto` і `height: auto`, тому до завантаження воно, імовірно, не має розміру. Тоді не видно кольорового фону `photo.color`, а вікно збільшується, коли фото з'являється. Рішення: спершу відтворити в Chrome із затриманим завантаженням великого фото. Якщо проблема підтвердиться, зарезервувати місце за пропорціями фото, коли відомі ширина й висота, і перевірити, що фото видно цілком, а Close доступна на невисокому екрані. Якщо не відтвориться — залишити CSS і описати перевірку.
+
+### After review
+
+- Знахідка 1: `getDetails` перевіряє `description`, потім `altDescription` і бере перший непорожній текст, що відрізняється від заголовка; якщо такого немає, `description` = `null`. Додано 2 тести в `src/lib/details.test.js`: `description` повторює заголовок, а `altDescription` інший (показується `altDescription`); обидва тексти повторюють заголовок (блоку опису немає). Перший тест падає на старій логіці й проходить із виправленням.
+- Знахідка 2: проблему відтворено (див. Browser check). Якщо `width` і `height` фото більші за 0, `<img>` отримує клас `.sized` і змінну `--ratio` = ширина / висота: `width: min(100%, var(--photo-max-height) * var(--ratio))` і `aspect-ratio: var(--ratio)`. Ліміт висоти фото тепер у змінній `--photo-max-height` на `.media`: 60dvh, на екранах нижче 600 px — 40dvh. Без розмірів діють попередні правила.
+- `npm test`: 77 з 77; `npm run build`: успішно.
+
+### Browser check
+
+- Відкрив `http://localhost:5173` у новій вкладці Chrome. Клік по фото картки 1 відкрив вікно з її фото, підписом «Green foliage with wooden vases home decor piece» і автором Linh Le; фокус на Close. Клік по підпису картки 2 відкрив її дані: «Shallow photography of leaves», Bart Zimny. Опис, що збігається з підписом, не дублюється. Картка ZZ Plant показує назву й окремий опис.
+- Закриття, перед кожним способом вікно відкривав знову: кнопка Close — закрилося; Esc — закрилося; клік по темному фону — закрилося. Кліки по фото, заголовку, порожньому місцю в рядку авторства й поруч із фото вікно не закривають.
+- Посилання на автора в картці лишається над шаром кліку картки (`elementFromPoint` у центрі посилання повертає саме посилання).
+- Картки без обох описів у видачі не було. Перевірив її з підміненою відповіддю `fetch` у тестовому `iframe` (`description` і `altDescription` = `null`): у вікні лише Close, фото, «Botanical photo» й авторство «Test Author» / Unsplash; немає `undefined`, `null` і порожніх елементів.
+- Клавіатура: Tab довів до картки 1, навколо всієї картки видно рамку фокусу. Enter відкрив вікно, фокус на Close. Tab: Close → автор → Unsplash → інтерфейс браузера → знову Close; елементи сторінки за вікном фокус не отримують. Esc закрив вікно, фокус повернувся на кнопку картки 1. Space на картці 2 відкрив її дані, Enter на Close закрив, фокус повернувся на кнопку картки 2.
+- Двічі скрипт одразу після Esc ще бачив `<dialog>` у DOM. Повторна перевірка одразу після Esc показала 0 вікон і фокус на картці. Гіпотеза: React ще не встиг оновити сторінку; доказів немає.
+- Темна тема: фон вікна `#1A1A1A`, заголовок `#F0F0F0`, посилання й Close `#F2C94C`, автор `#B8B2AB`, фон за вікном `rgb(0 0 0 / 0.6)`. Світла тема: фон `#FFFCF5`, заголовок `#173C2A` шрифтом Instrument Serif для назви рослини, посилання `#2F6147`. Поки вікно відкрите, `html` має `overflow: hidden`.
+- У `iframe` 320 × 480 знайшов помилку: довгий підпис картки не обрізався до двох рядків, картка ставала високою (кнопка 312 px). Перемістив обрізання з `h2` на `<span>` усередині кнопки; після цього підпис займає 2 рядки (48 px) із трьома крапками.
+- 320 × 480, фото з довгим описом: вікно 284 px завширшки, Close видно без прокрутки. Фото 250 × 167 при оригіналі 1080 × 720, не обрізане. Текст прокручується (372 px вмісту в 225 px), прокрутив до кінця — видно обидва посилання авторства. Три кліки всередині вікна його не закрили, Close закрила, фокус повернувся на картку. Горизонтальної прокрутки немає.
+- 375 × 667: вікно 339 px завширшки, фото 305 × 203, горизонтальної прокрутки немає.
+- Пошук `lavender` + Pink + Flowers, відкрив і закрив вікно: текст у полі, фільтри й 12 підписів не змінилися, запитів `/api/photos` — 4 до й 4 після.
+- Консоль: лише повідомлення Vite, помилок немає.
+
+Після `/code-review`:
+
+- Затримане фото: тимчасовий локальний сервер чекав 6 або 25 с і перенаправляв на справжнє фото Unsplash; у сторінці підмінив `fetch`, щоб `urls.regular` ішов через цей сервер. Після перевірки сервер зупинив.
+- До виправлення, вікно 1449 × 1070: поки фото вантажилося, воно мало розмір 0×0, кольорового фону не видно, вікно 188 px заввишки з верхнім краєм на 441 px. Після завантаження фото 910 × 607, вікно 795 px, верхній край на 138 px. Проблему підтверджено.
+- Після виправлення, 1449 × 1070: до й після завантаження фото 910 × 607 (пропорції 1,5), вікно 795 px, верхній край на 138 px, Close на 147–181 px, фон фото — колір `rgb(12, 38, 38)`. Знімок до завантаження зробився вже після появи фото, тож тут кольоровий фон підтверджують лише виміри.
+- Після виправлення, 320 × 480, вертикальне фото 3:4: до й після завантаження рамка фото 144 × 192 (пропорції 0,75), вікно 364 px, верхній край на 58 px, Close на 67–101 px. На знімку до завантаження видно сірий фон `#F3F3F3`, після — фото цілком, без обрізання. Close закрила вікно, фокус повернувся на картку. Горизонтальної прокрутки немає.
+- Консоль після перезавантаження, відкриття й закриття вікна: лише повідомлення Vite, помилок немає.
+- `npm test`: 77 з 77; `npm run build`: успішно.
+- Не перевіряв: фото без `width`/`height` у браузері, інші браузери, справжній телефон, озвучення скринрідером, Vercel.
+
 ## Deployment
 
 Продакшн: https://botanika-pi.vercel.app/

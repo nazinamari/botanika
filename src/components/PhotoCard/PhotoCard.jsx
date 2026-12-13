@@ -1,15 +1,8 @@
 import { getCaption } from '../../lib/caption.js';
+import { UNSPLASH_URL, withUtm } from '../../lib/unsplashLinks.js';
 import css from './PhotoCard.module.css';
 
-const UTM = 'utm_source=botanika&utm_medium=referral';
-const UNSPLASH_URL = `https://unsplash.com/?${UTM}`;
-
-function withUtm(url) {
-  const separator = url.includes('?') ? '&' : '?';
-  return `${url}${separator}${UTM}`;
-}
-
-export default function PhotoCard({ photo }) {
+export default function PhotoCard({ photo, onOpen }) {
   const caption = getCaption(photo);
   const captionClass = caption.kind === 'name' ? 'captionName' : 'captionText';
 
@@ -27,7 +20,17 @@ export default function PhotoCard({ photo }) {
         style={{ backgroundColor: photo.color ?? undefined }}
       />
       <div className={css.body}>
-        <h2 className={`${captionClass} ${css.caption}`}>{caption.text}</h2>
+        <h2 className={captionClass}>
+          {/* Its ::after layer covers the whole card, so a click on the photo opens the details too.
+              The clamp is on the inner span: a button is its own layout box, so a clamp on h2 misses its lines. */}
+          <button
+            type="button"
+            className={css.trigger}
+            onClick={(event) => onOpen(photo, event.currentTarget)}
+          >
+            <span className={css.caption}>{caption.text}</span>
+          </button>
+        </h2>
         <p className={`creditText ${css.credit}`}>
           <span className={css.author}>
             Photo by{' '}

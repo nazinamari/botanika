@@ -68,7 +68,7 @@ function titleCase(text) {
   return text.replace(/\b\p{L}/gu, (letter) => letter.toUpperCase());
 }
 
-function sentenceCase(text) {
+export function sentenceCase(text) {
   const trimmed = text.trim();
   return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
 }
