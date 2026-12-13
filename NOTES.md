@@ -159,6 +159,155 @@ Not covered: other browsers, real mobile devices, Unsplash rate limit (50 req/h 
 - Клікнув на порожнє місце в шапці й натиснув Tab двічі: фокус на «Unsplash», видно контур `2px solid rgb(47, 97, 71)`, підкреслення немає; помилок у консолі немає.
 - Після правок за `/code-review` відкрив сторінку в новій вкладці й прокрутив до кінця: 12 карток, 12 із 12 фото завантажені, «ZZ Plant» на картці Pawel Czerwinski, усі рядки авторства «Photo by <ім’я> Unsplash», помилок у консолі немає.
 
+## Feature 2
+
+### Prompt
+
+Додай до Botanika пошук і фільтри над наявною сіткою карток. Інтерфейс і пошукові запити мають бути англійською.
+
+Додай три елементи керування:
+- Поле пошуку за назвою або коротким описом рослини. Запускай текстовий пошук через Enter або кнопку Search.
+- Категорії: All, Flowers, Herbs, Foliage.
+- Кольори: Any color, White, Yellow, Pink, Purple, Burgundy, Green. Покажи їх як зразки кольорів із текстовими підписами й видимим станом вибору.
+
+Пошук і фільтри мають працювати разом. Кольори й категорії повинні працювати, навіть якщо поле пошуку порожнє. Наприклад, Pink + Flowers формує запит `pink flowers`. Якщо додати `peony`, запит має враховувати і назву, і вибрані фільтри. Якщо поле порожнє й активних фільтрів немає, поверни початкову добірку `botanical plants`.
+
+Шукай через Unsplash Search Photos API. Перед планом прочитай наявну функцію запиту у `src/api/fetchPhotos.js` і спільну серверну логіку в `server/unsplash.js`. Перевикористай їх, щоб пошук однаково працював локально через Node і на Vercel через `/api/photos`. Access Key має залишатися на сервері. Передавай назви кольорів як частину текстового запиту, оскільки ми шукаємо колір рослини в описі фото. У плані поясни, як нормалізуєш запит і як запобігатимеш тому, щоб застаріла відповідь замінила нові результати.
+
+Збережи поточний вигляд карток, авторство та наявні стани завантаження й помилки. Якщо запит успішний, але результатів немає, покажи `No photos found.`. Помилка запиту має й далі показувати наявне повідомлення про помилку. Темну тему й модальне вікно залиш для наступних фіч.
+
+Готово, коли в Chrome можна:
+1. Ввести `lavender`, натиснути Search і побачити результати.
+2. Очистити поле й вибрати Pink та Flowers. Перевірити, що надсилається запит `pink flowers` і сітка оновлюється.
+3. Ввести запит без збігів і побачити `No photos found.`.
+4. Очистити запит і повернути фільтри до All та Any color. Перевірити, що повернулася початкова добірка.
+
+Перевір результат у браузері: покажи, що перевірив, що побачив і чого не перевірив.
+Якщо в консолі є помилки, наведи їх.
+Перед планом спитай мене про все, що незрозуміло.
+Після затвердження плану спершу створи в NOTES.md розділ «Feature 2» з підрозділами Prompt, Plan changes і Plan.
+У Prompt встав цей промпт без змін.
+У Plan changes перелічи українською, що я просив змінити в плані, або напиши None.
+У Plan встав затверджений план без змін, тільки зроби його заголовки на три рівні нижчими.
+
+### Plan changes
+
+- Якщо після видалення дубліката від запиту залишився лише вибраний колір, додавати `plants`: фільтр Pink і текст `pink` дають `pink plants`. Додати цей випадок до тестів.
+- Після помилки повторне натискання Search або Enter з тим самим запитом повторює запит.
+
+### Plan
+
+#### Feature 2: Search and filters
+
+##### Context
+
+Feature 1 shows 12 cards for the fixed query `botanical plants`. The server ignores any client `query` (Feature 1 review, item 6: protect the Unsplash quota). Feature 2 adds a text search, a category filter and a color filter above the grid. They work together and also with an empty search field. The UI and the queries are in English. Card look, credits, loading and error states stay as they are. A successful empty result shows `No photos found.`. Dark theme and modal are out of scope.
+
+Decisions from the questions before this plan:
+- A color or category click sends a new request with the text that is in the field now. Typing alone sends nothing. Text is sent with Enter or the Search button.
+- Color with category All and empty text gets the word `plants` (`pink plants`). Text without a category stays as typed.
+- The server accepts only structured params (`text`, `color`, `category`), checks color and category against fixed lists, and builds the Unsplash query itself. Text is limited to 80 characters.
+
+##### Steps
+
+###### 1. NOTES.md
+
+Add a `Feature 2` section after `Feature 1` (before `Deployment`) with `Prompt` (the prompt verbatim), `Plan changes`, and `Plan` (this plan verbatim, every heading three levels lower).
+
+`Plan changes` (in Ukrainian), the two refinements requested before approval:
+- Якщо після видалення дубліката від запиту залишився лише вибраний колір, додавати `plants`: фільтр Pink і текст `pink` дають `pink plants`. Додати цей випадок до тестів.
+- Після помилки повторне натискання Search або Enter з тим самим запитом повторює запит.
+
+###### 2. Server: query building — new `server/query.js`
+
+- `COLORS = ['white', 'yellow', 'pink', 'purple', 'burgundy', 'green']`, `CATEGORIES = ['flowers', 'herbs', 'foliage']`, `DEFAULT_QUERY = 'botanical plants'`, `MAX_TEXT_LENGTH = 80`.
+- `normalizeText(text)`: `String(text ?? '')`, Unicode NFC, trim, collapse whitespace to one space, lowercase.
+- `buildQuery({ text, color, category })` returns `{ ok: true, query }` or `{ ok: false, error }`:
+  - text after normalization: at most 80 characters; only letters (`\p{L}`), digits, spaces, `-` and `'`. Otherwise error.
+  - color: empty or missing = any color; else must be in `COLORS`. Category: empty or missing = all; else must be in `CATEGORIES`. Values are compared after trim + lowercase. Otherwise error.
+  - Composition, in this order: color, text, category. Then duplicate words are removed (first one kept).
+  - After duplicate removal: if the only word left is the selected color (category all), add `plants`. This covers both Pink with empty text and Pink with text `pink`.
+  - Everything empty → `botanical plants`.
+  - Examples: `{}` → `botanical plants`; Pink + Flowers → `pink flowers`; Pink + Flowers + `Peony` → `pink peony flowers`; `  Lavender ` → `lavender`; Pink → `pink plants`; Pink + `pink` → `pink plants`; Pink + `lavender` → `pink lavender`; Herbs → `herbs`; Pink + Flowers + `pink` → `pink flowers`.
+
+###### 3. Server: reuse in `server/unsplash.js`, `server/index.js`, `api/photos.js`
+
+- `getPhotosResponse({ accessKey, params, fetchImpl })`: `params` is a `URLSearchParams` (or missing). First `buildQuery` from `text`, `color`, `category`; on error → `{ status: 400, body: { error: 'Invalid search parameters.' } }` without calling Unsplash. Then the existing key check, request and normalization, with the built query instead of the fixed one. Other params (including the old `query`) are ignored.
+- Success body adds the built query: `{ photos, query }`. This lets the browser check see the exact Unsplash query in the network response.
+- Replace the comment "Feature 1 uses a fixed query; clients cannot change it." with one that describes the whitelist.
+- `server/index.js`: pass `url.searchParams` to `getPhotosResponse`. Dev flags `API_DELAY_MS` and `API_FORCE_ERROR` stay.
+- `api/photos.js` (Vercel): `GET(request)` passes `new URL(request.url).searchParams`. So local Node and Vercel use the same validation and query.
+
+###### 4. Frontend data
+
+- `src/api/fetchPhotos.js`: `fetchPhotos({ text, color, category, signal } = {})` builds `/api/photos?…` with `URLSearchParams`, only for non-empty values (text is trimmed first). No params → `/api/photos`, same as now. Error and shape checks stay.
+- `src/lib/search.js` (pure, tested): `searchKey({ text, color, category })` (normalized text + color + category) and `getNextSearch(current, next, status)`:
+  - different key → `{ ...next, attempt: 0 }` (new request);
+  - same key and `status === 'error'` → `{ ...current, attempt: current.attempt + 1 }` (retry);
+  - same key, other status → `current` unchanged (no new request).
+- `src/hooks/usePhotos.js`: `usePhotos(search)`, where `search = { text, color, category, attempt }`. The effect depends on `searchKey(search)` and `attempt`. On each run it sets `loading`, starts the request with a new `AbortController`, and the cleanup aborts it.
+- Stale responses: when the search changes, the cleanup aborts the previous request. Both `.then` and `.catch` return early if `controller.signal.aborted`. So only the response of the current search can update the state, even if an old response arrives later.
+- Retry after an error: Search or Enter with the same query after an error increases `attempt`, so the effect runs again. After a success, the same query does not start a new request.
+
+###### 5. Frontend UI
+
+- `src/lib/searchOptions.js`: UI lists with ids and labels: categories `All` (`''`), `Flowers`, `Herbs`, `Foliage`; colors `Any color` (`''`), `White`, `Yellow`, `Pink`, `Purple`, `Burgundy`, `Green`, each with a swatch color (White `#FFFFFF` with a border, Yellow `#E8C547`, Pink `#E89AB5`, Purple `#8B5FA8`, Burgundy `#7A1F3D`, Green `#4F8A4B`; Any color is a conic gradient of these).
+- New `src/components/SearchPanel/SearchPanel.jsx` + `SearchPanel.module.css`, placed in `<main>` above the status messages and the grid:
+  - `<form role="search">`: `<label>` "Search plants" (visually hidden), `<input type="search" maxLength={80} placeholder="Search by name or description">`, `<button type="submit">Search</button>`. Submit (Enter or button) sends the current field text with the current filters.
+  - Category: `<fieldset>` with `<legend>Category</legend>` and native radio inputs styled as pill buttons. The checked one has a filled accent background.
+  - Color: `<fieldset>` with `<legend>Color</legend>` and native radio inputs, each a round swatch plus a text label. Checked state: accent ring around the swatch and medium-weight label. Visible `:focus-visible` ring for keyboard.
+  - A category or color change calls `onSearch` with the current field text and the new filter.
+- `App.jsx`: state `search` (initial `{ text: '', color: '', category: '', attempt: 0 }`), passed to `usePhotos`. `onSearch(next)` sets `getNextSearch(search, next, status)`. `SearchPanel` gets the current values and `onSearch`. The field text is local state in `SearchPanel`.
+- `StatusMessage.jsx`: add `EmptyMessage` → `<p role="status">No photos found.</p>` with the existing `statusText` style. `App` shows it when `status === 'success'` and `photos.length === 0`.
+- Styles use the existing variables from `src/shared/styles/variables.css`. The card, grid and credit styles do not change.
+
+###### 6. Tests (`node --test`, no new dependencies)
+
+- `server/query.test.js`: every example in step 2; normalization (spaces, case); duplicates, including Pink + `pink` → `pink plants` and Pink + `Pink ` → `pink plants`; text over 80 chars, forbidden characters (`<`, `&`, `/`), unknown color and category → error; empty strings = no filter.
+- `server/unsplash.test.js`: the existing "fixed query" test becomes "default query"; new: params → built query in the Unsplash URL and in the body; invalid params → 400 and `fetchImpl` not called.
+- `server/api-photos.test.js`: update for `GET(request)`; add invalid `color` → 400 JSON.
+- `src/api/fetchPhotos.test.js`: the request URL contains only non-empty params; no params → `/api/photos`.
+- `src/lib/search.test.js`: new key → `attempt: 0`; same key after error → `attempt + 1`; same key after success or loading → unchanged; text `Lavender ` and `lavender` have the same key.
+- `src/lib/searchOptions.test.js`: non-empty UI color and category ids equal `COLORS` and `CATEGORIES` from `server/query.js`, so the lists cannot drift.
+
+##### Verification
+
+Automated:
+1. `npm test`: all tests pass.
+2. `npm run build`: succeeds; `grep -r "UNSPLASH\|Client-ID" dist` finds nothing.
+
+In Chrome (new tab, `http://localhost:5173`), I start `npm run dev:api` and `npm run dev` in the background. I keep the number of requests low (Unsplash demo limit is 50 per hour).
+1. Type `lavender`, press Search: network request `/api/photos?text=lavender`, response `query: "lavender"`, cards appear. Then repeat with Enter.
+2. Clear the field, pick Pink and Flowers: last request `/api/photos?color=pink&category=flowers`, response `query: "pink flowers"`, the grid changes. Check the visible selected state of Pink and Flowers (screenshot).
+3. Type a query with no matches (for example `qzxwvplk`), press Search: `No photos found.`, no cards.
+4. Clear the field, pick All and Any color: request `/api/photos` without params, response `query: "botanical plants"`, 12 cards.
+5. Stale response: restart the API with `API_DELAY_MS=3000`, click two filters quickly: the first request is canceled in the network list, the grid shows the result of the last click.
+6. Error state: restart the API with `API_FORCE_ERROR=1`, run a search: the existing error message. Also `/api/photos?color=red` directly → 400 JSON.
+7. Retry: while the error is shown, restart the API without flags. Press Search with the same text: a new `/api/photos` request, cards appear. Repeat the error, then press Enter: the same result. Then press Search again after the success: no new request.
+8. Duplicate color: pick Pink, category All, type `pink`, press Search: response `query: "pink plants"`.
+9. Keyboard: Tab to the field, the filters and the swatches, change them with arrow keys, focus ring visible.
+10. Console: read messages after each step and quote any errors.
+
+Not covered: Vercel (no deploy without your request to push), other browsers, real mobile devices, Unsplash rate limit behavior.
+
+### Browser check
+
+- Запущений API-сервер працював зі старим кодом без `--watch`, тому я зупинив його й запустив `npm run dev:api`; Vite на 5173 вже працював. Відкрив `http://localhost:5173` у новій вкладці: над сіткою видно поле пошуку, кнопку Search, категорії All/Flowers/Herbs/Foliage і кольори-зразки з підписами, вибрані All та Any color, 12 карток початкової добірки.
+- Ввів `lavender` і натиснув Search: запит `/api/photos?text=lavender`, відповідь 200 з `query: "lavender"`, 12 карток із підписом «Lavender».
+- Очистив поле й вибрав Pink: запит `/api/photos?color=pink`, `query: "pink plants"`, 12 карток.
+- Потім вибрав Flowers (поле порожнє): запит `/api/photos?color=pink&category=flowers`, `query: "pink flowers"`, добірка змінилася на рожеві квіти (Rose, «Pink and white flowers under white sky during daytime»); у Pink видно обведення, Flowers залитий акцентним кольором.
+- Ввів `qzxwvplk` з Pink і Flowers та натиснув Enter: запит `/api/photos?text=qzxwvplk&color=pink&category=flowers`, `query: "pink qzxwvplk flowers"`, відповідь 200 з 0 фото, видно «No photos found.», карток 0.
+- Очистив поле, вибрав All, потім Any color: запити `/api/photos?color=pink` (`pink plants`) і `/api/photos` (`botanical plants`), повернулися ті самі 12 карток початкової добірки (перша — «Green foliage with wooden vases home decor piece»).
+- API з `API_DELAY_MS=3000`, швидко клікнув Herbs, потім Foliage: видно «Loading photos…», запит `?category=herbs` скасовано (`net::ERR_ABORTED`), сітка показала результат `foliage` (12 карток), вибрано Foliage.
+- API з `API_FORCE_ERROR=1`, ввів `fern` і натиснув Search: відповідь 502, видно «Could not load photos. Please try again later.», карток 0.
+- Перезапустив API без прапорців і знову натиснув Search з тим самим `fern`: новий запит, `query: "fern foliage"`, 12 карток. Ще раз натиснув Search після успіху: нового запиту немає.
+- API з `API_FORCE_ERROR=1`, ввів `moss` і натиснув Enter: 502 і повідомлення про помилку. Перезапустив API без прапорців і натиснув Enter: `query: "moss foliage"`, 12 карток.
+- Очистив поле, вибрав All і Pink, ввів `pink` і натиснув Search: `query: "pink plants"`, 12 карток.
+- Скриптом на сторінці запитав `/api/photos?color=red`: відповідь 400 `{"error":"Invalid search parameters."}`.
+- Клікнув на шапку, тричі натиснув Tab і ArrowRight: вибрано Flowers, надіслано запит `pink flowers`, навколо Flowers видно контур фокусу; ще один Tab переводить фокус на Pink з видимим контуром.
+- Прочитав консоль: лише `[vite] connecting...` і `[vite] connected.`, помилок немає.
+- Помітив: коли карток немає, смуга прокрутки зникає й сторінка зсувається приблизно на 4 px по горизонталі.
+
 ## Deployment
 
 Продакшн: https://botanika-pi.vercel.app/

@@ -34,7 +34,7 @@ test('returns 500 without calling Unsplash when the key is missing', async (t) =
   assert.equal(fetchImpl.mock.callCount(), 0);
 });
 
-test('sends the fixed query and the key in the Authorization header', async () => {
+test('sends the default query and the key in the Authorization header', async () => {
   const fetchImpl = mock.fn(async () => jsonResponse({ results: [validResult] }));
   const result = await getPhotosResponse({ accessKey: 'test-key', fetchImpl });
 
@@ -47,6 +47,47 @@ test('sends the fixed query and the key in the Authorization header', async () =
   assert.equal(url.searchParams.get('query'), 'botanical plants');
   assert.equal(url.searchParams.get('per_page'), '12');
   assert.equal(init.headers.Authorization, 'Client-ID test-key');
+});
+
+test('builds the query from text, color and category and returns it in the body', async () => {
+  const fetchImpl = mock.fn(async () => jsonResponse({ results: [validResult] }));
+  const params = new URLSearchParams({ text: ' Peony ', color: 'pink', category: 'flowers' });
+  const result = await getPhotosResponse({ accessKey: 'k', params, fetchImpl });
+
+  assert.equal(result.status, 200);
+  assert.equal(result.body.query, 'pink peony flowers');
+  const [url] = fetchImpl.mock.calls[0].arguments;
+  assert.equal(url.searchParams.get('query'), 'pink peony flowers');
+});
+
+test('ignores a raw query param', async () => {
+  const fetchImpl = mock.fn(async () => jsonResponse({ results: [validResult] }));
+  const params = new URLSearchParams({ query: 'anything at all' });
+  const result = await getPhotosResponse({ accessKey: 'k', params, fetchImpl });
+
+  assert.equal(result.body.query, 'botanical plants');
+  const [url] = fetchImpl.mock.calls[0].arguments;
+  assert.equal(url.searchParams.get('query'), 'botanical plants');
+});
+
+test('returns 400 for invalid params without calling Unsplash', async () => {
+  const fetchImpl = mock.fn();
+  for (const params of [
+    new URLSearchParams({ color: 'red' }),
+    new URLSearchParams({ category: 'trees' }),
+    new URLSearchParams({ text: '<script>' }),
+  ]) {
+    const result = await getPhotosResponse({ accessKey: 'k', params, fetchImpl });
+    assert.deepEqual(result, { status: 400, body: { error: 'Invalid search parameters.' } });
+  }
+  assert.equal(fetchImpl.mock.callCount(), 0);
+});
+
+test('returns 200 with an empty list when Unsplash finds nothing', async () => {
+  const fetchImpl = async () => jsonResponse({ results: [] });
+  const params = new URLSearchParams({ text: 'qzxwvplk' });
+  const result = await getPhotosResponse({ accessKey: 'k', params, fetchImpl });
+  assert.deepEqual(result, { status: 200, body: { photos: [], query: 'qzxwvplk' } });
 });
 
 test('returns 502 when the network request fails', async (t) => {

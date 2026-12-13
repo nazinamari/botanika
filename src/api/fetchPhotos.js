@@ -1,5 +1,16 @@
-export async function fetchPhotos({ signal } = {}) {
-  const response = await fetch('/api/photos', { signal });
+// Sends only non-empty search params; the server builds the Unsplash query.
+export function buildPhotosUrl({ text, color, category } = {}) {
+  const params = new URLSearchParams();
+  const trimmedText = text?.trim();
+  if (trimmedText) params.set('text', trimmedText);
+  if (color) params.set('color', color);
+  if (category) params.set('category', category);
+  const queryString = params.toString();
+  return queryString ? `/api/photos?${queryString}` : '/api/photos';
+}
+
+export async function fetchPhotos({ text, color, category, signal } = {}) {
+  const response = await fetch(buildPhotosUrl({ text, color, category }), { signal });
   if (!response.ok) {
     throw new Error(`Request failed with status ${response.status}`);
   }

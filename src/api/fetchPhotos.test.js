@@ -27,6 +27,29 @@ test('throws when photos is not an array', async () => {
   await assert.rejects(fetchPhotos(), /Unexpected response shape/);
 });
 
+test('requests /api/photos without params by default', async () => {
+  let requested;
+  globalThis.fetch = async (url) => {
+    requested = url;
+    return new Response(JSON.stringify({ photos: [] }), { status: 200 });
+  };
+  await fetchPhotos();
+  assert.equal(requested, '/api/photos');
+});
+
+test('sends only non-empty params, with trimmed text', async () => {
+  let requested;
+  globalThis.fetch = async (url) => {
+    requested = url;
+    return new Response(JSON.stringify({ photos: [] }), { status: 200 });
+  };
+  await fetchPhotos({ text: '  ', color: 'pink', category: 'flowers' });
+  assert.equal(requested, '/api/photos?color=pink&category=flowers');
+
+  await fetchPhotos({ text: ' peony ', color: '', category: '' });
+  assert.equal(requested, '/api/photos?text=peony');
+});
+
 test('throws on a non-OK status', async () => {
   stubFetch(502, { error: 'x' });
   await assert.rejects(fetchPhotos(), /status 502/);

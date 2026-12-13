@@ -15,7 +15,7 @@ function sendJson(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-async function handlePhotos(res) {
+async function handlePhotos(res, params) {
   if (devDelayMs > 0) {
     await delay(devDelayMs);
   }
@@ -27,6 +27,7 @@ async function handlePhotos(res) {
 
   const { status, body } = await getPhotosResponse({
     accessKey: process.env.UNSPLASH_ACCESS_KEY,
+    params,
   });
   sendJson(res, status, body);
 }
@@ -36,7 +37,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/photos') {
     try {
-      await handlePhotos(res);
+      await handlePhotos(res, url.searchParams);
     } catch (error) {
       console.error('Unexpected error:', error);
       if (!res.headersSent) {

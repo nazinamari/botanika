@@ -9,6 +9,14 @@ export function LoadingMessage() {
   );
 }
 
+export function EmptyMessage() {
+  return (
+    <p className={`statusText ${css.status}`} role="status">
+      No photos found.
+    </p>
+  );
+}
+
 export function ErrorMessage() {
   return (
     <p className={`statusText ${css.status} ${css.error}`} role="alert">
