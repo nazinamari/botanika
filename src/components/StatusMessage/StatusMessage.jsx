@@ -17,6 +17,14 @@ export function EmptyMessage() {
   );
 }
 
+export function InvalidSearchMessage() {
+  return (
+    <p className={`statusText ${css.status} ${css.error}`} role="alert">
+      This search cannot be used. Please shorten it or try other words.
+    </p>
+  );
+}
+
 export function ErrorMessage() {
   return (
     <p className={`statusText ${css.status} ${css.error}`} role="alert">

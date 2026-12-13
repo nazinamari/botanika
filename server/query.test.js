@@ -55,10 +55,22 @@ test('rejects text over 80 characters', () => {
   assert.equal(buildQuery({ text: 'a'.repeat(81) }).ok, false);
 });
 
-test('rejects forbidden characters', () => {
-  for (const text of ['<b>', 'rose & tulip', 'a/b']) {
-    assert.equal(buildQuery({ text }).ok, false, text);
-  }
+test('turns punctuation and symbols into spaces', () => {
+  assert.equal(queryOf({ text: "St. John's wort" }), "st john's wort");
+  assert.equal(queryOf({ text: 'rose, peony' }), 'rose peony');
+  assert.equal(queryOf({ text: '<b>' }), 'b');
+  assert.equal(queryOf({ text: 'rose & tulip' }), 'rose tulip');
+  assert.equal(queryOf({ text: 'a/b' }), 'a b');
+  assert.equal(queryOf({ text: '...' }), 'botanical plants');
+});
+
+test('turns typographic apostrophes into a plain one', () => {
+  assert.equal(queryOf({ text: 'Queen Anne’s lace' }), "queen anne's lace");
+});
+
+test('accepts scripts with combining marks', () => {
+  assert.equal(queryOf({ text: 'गुलाब' }), 'गुलाब');
+  assert.equal(queryOf({ text: 'İris' }), 'i̇ris');
 });
 
 test('rejects unknown color and category', () => {

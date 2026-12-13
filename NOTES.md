@@ -290,6 +290,16 @@ In Chrome (new tab, `http://localhost:5173`), I start `npm run dev:api` and `npm
 
 Not covered: Vercel (no deploy without your request to push), other browsers, real mobile devices, Unsplash rate limit behavior.
 
+### Code review
+
+1. `server/query.js`: `TEXT_PATTERN` дозволяв лише літери, цифри, пробіли, `-` і `'`, тому `St. John's wort`, `rose, peony` і `Queen Anne’s lace` (типографський апостроф) давали 400 і повідомлення «Could not load photos. Please try again later.». Рішення: виправити, як запропоновано. Виправлено: `normalizeText` замінює `’`, `‘`, `ʼ` на `'`, а інші розділові знаки й символи — на пробіли; додано тести.
+2. `server/query.js`: шаблон не дозволяв комбіновані знаки (`\p{M}`), тому `गुलाब` і `İris` (після `toLowerCase` — `i` + U+0307) давали 400, хоча коментар обіцяв «Letters (any script)». Рішення: виправити, як запропоновано. Виправлено: `\p{M}` додано до шаблону, `toLowerCase` виконується до видалення символів; додано тести.
+3. `src/components/App/App.jsx`: 400 через сам запит показував те саме повідомлення, що й збій сервера, а повтор із тим самим запитом не міг допомогти. Рішення: виправити, як запропоновано. Виправлено: `fetchPhotos` додає `status` до помилки, `usePhotos` для 400 ставить стан `invalid`, `App` показує `This search cannot be used. Please shorten it or try other words.`, `getNextSearch` не повторює такий запит; додано тести. Текст повідомлення відрізняється від запропонованого («Please use letters, numbers, spaces, hyphens or apostrophes.»), бо після виправлення 1 розділові знаки вже не дають 400, а 400 з інтерфейсу можливий лише для тексту довшого за 80 символів.
+
+### After review
+
+- Виправити всі три знахідки `/code-review` так, як я запропонував.
+
 ### Browser check
 
 - Запущений API-сервер працював зі старим кодом без `--watch`, тому я зупинив його й запустив `npm run dev:api`; Vite на 5173 вже працював. Відкрив `http://localhost:5173` у новій вкладці: над сіткою видно поле пошуку, кнопку Search, категорії All/Flowers/Herbs/Foliage і кольори-зразки з підписами, вибрані All та Any color, 12 карток початкової добірки.
@@ -307,6 +317,11 @@ Not covered: Vercel (no deploy without your request to push), other browsers, re
 - Клікнув на шапку, тричі натиснув Tab і ArrowRight: вибрано Flowers, надіслано запит `pink flowers`, навколо Flowers видно контур фокусу; ще один Tab переводить фокус на Pink з видимим контуром.
 - Прочитав консоль: лише `[vite] connecting...` і `[vite] connected.`, помилок немає.
 - Помітив: коли карток немає, смуга прокрутки зникає й сторінка зсувається приблизно на 4 px по горизонталі.
+- Після виправлень за `/code-review` перезапустив API й відкрив сторінку в новій вкладці. Ввів `Queen Anne’s lace` з типографським апострофом і натиснув Enter: `query: "queen anne's lace"`, 12 карток, серед підписів — «Queen Anne's lace is a common name for a number of plants in the family Apiaceae.».
+- Ввів `St. John's wort` і натиснув Enter: `query: "st john's wort"`, 12 карток.
+- Ввів `İris` і натиснув Enter: відповідь 200, 12 карток.
+- Скриптом вставив у поле 81 символ `a` (в обхід `maxLength`) і натиснув Search: відповідь 400, видно «This search cannot be used. Please shorten it or try other words.», карток 0. Ще раз натиснув Search: нового запиту немає.
+- Прочитав помилки в консолі: помилок немає.
 
 ## Deployment
 

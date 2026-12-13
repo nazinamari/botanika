@@ -5,7 +5,12 @@ import { getNextSearch, INITIAL_SEARCH } from '../../lib/search.js';
 import Header from '../Header/Header.jsx';
 import PhotoGrid from '../PhotoGrid/PhotoGrid.jsx';
 import SearchPanel from '../SearchPanel/SearchPanel.jsx';
-import { EmptyMessage, ErrorMessage, LoadingMessage } from '../StatusMessage/StatusMessage.jsx';
+import {
+  EmptyMessage,
+  ErrorMessage,
+  InvalidSearchMessage,
+  LoadingMessage,
+} from '../StatusMessage/StatusMessage.jsx';
 import css from './App.module.css';
 
 export default function App() {
@@ -24,6 +29,7 @@ export default function App() {
           <SearchPanel color={search.color} category={search.category} onSearch={handleSearch} />
           {status === 'loading' && <LoadingMessage />}
           {status === 'error' && <ErrorMessage />}
+          {status === 'invalid' && <InvalidSearchMessage />}
           {status === 'success' && photos.length === 0 && <EmptyMessage />}
           {status === 'success' && photos.length > 0 && <PhotoGrid photos={photos} />}
         </Container>

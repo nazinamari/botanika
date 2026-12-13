@@ -12,7 +12,9 @@ export function buildPhotosUrl({ text, color, category } = {}) {
 export async function fetchPhotos({ text, color, category, signal } = {}) {
   const response = await fetch(buildPhotosUrl({ text, color, category }), { signal });
   if (!response.ok) {
-    throw new Error(`Request failed with status ${response.status}`);
+    const error = new Error(`Request failed with status ${response.status}`);
+    error.status = response.status;
+    throw error;
   }
   const data = await response.json();
   if (!Array.isArray(data?.photos)) {

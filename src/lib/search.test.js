@@ -21,6 +21,12 @@ test('the same search after success or while loading keeps the state', () => {
   assert.equal(getNextSearch(current, same, 'loading'), current);
 });
 
+test('the same search after an invalid-search response is not retried', () => {
+  const current = { ...INITIAL_SEARCH, text: 'lavender' };
+  const same = { text: 'lavender', color: '', category: '' };
+  assert.equal(getNextSearch(current, same, 'invalid'), current);
+});
+
 test('text that differs only in spaces and case is the same search', () => {
   assert.equal(
     searchKey({ text: 'Lavender ', color: '', category: '' }),

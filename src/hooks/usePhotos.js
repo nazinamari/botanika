@@ -22,7 +22,9 @@ export function usePhotos(search) {
       })
       .catch((error) => {
         if (controller.signal.aborted) return;
-        setState({ status: 'error', photos: [], error });
+        // 400: the server rejected the search itself; retrying the same search cannot help.
+        const status = error.status === 400 ? 'invalid' : 'error';
+        setState({ status, photos: [], error });
       });
 
     return () => controller.abort();

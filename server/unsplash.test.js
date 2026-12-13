@@ -75,7 +75,7 @@ test('returns 400 for invalid params without calling Unsplash', async () => {
   for (const params of [
     new URLSearchParams({ color: 'red' }),
     new URLSearchParams({ category: 'trees' }),
-    new URLSearchParams({ text: '<script>' }),
+    new URLSearchParams({ text: 'a'.repeat(81) }),
   ]) {
     const result = await getPhotosResponse({ accessKey: 'k', params, fetchImpl });
     assert.deepEqual(result, { status: 400, body: { error: 'Invalid search parameters.' } });

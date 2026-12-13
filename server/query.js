@@ -7,15 +7,23 @@ export const CATEGORIES = ['flowers', 'herbs', 'foliage'];
 export const DEFAULT_QUERY = 'botanical plants';
 export const MAX_TEXT_LENGTH = 80;
 
-// Letters (any script), digits, spaces, hyphens and apostrophes.
-const TEXT_PATTERN = /^[\p{L}\p{N} '-]*$/u;
+// Letters (any script, with combining marks), digits, spaces, hyphens and apostrophes.
+const TEXT_PATTERN = /^[\p{L}\p{M}\p{N} '-]*$/u;
+// Typographic apostrophes (smart punctuation on macOS/iOS) become a plain one.
+const APOSTROPHES = /[‘’ʼ]/g;
+// Any other character (punctuation, symbols) becomes a space.
+const NOT_ALLOWED = /[^\p{L}\p{M}\p{N}\s'-]/gu;
 
+// Lowercase before removing characters: toLowerCase can add a combining mark
+// ("İ" → "i" + U+0307), which is allowed and must stay.
 export function normalizeText(text) {
   return String(text ?? '')
     .normalize('NFC')
-    .trim()
+    .toLowerCase()
+    .replace(APOSTROPHES, "'")
+    .replace(NOT_ALLOWED, ' ')
     .replace(/\s+/g, ' ')
-    .toLowerCase();
+    .trim();
 }
 
 function normalizeOption(value) {

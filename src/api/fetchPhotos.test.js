@@ -52,5 +52,10 @@ test('sends only non-empty params, with trimmed text', async () => {
 
 test('throws on a non-OK status', async () => {
   stubFetch(502, { error: 'x' });
-  await assert.rejects(fetchPhotos(), /status 502/);
+  await assert.rejects(fetchPhotos(), { message: /status 502/, status: 502 });
+});
+
+test('the error for a 400 carries the status', async () => {
+  stubFetch(400, { error: 'Invalid search parameters.' });
+  await assert.rejects(fetchPhotos(), { status: 400 });
 });
