@@ -1,0 +1,74 @@
+/* ========= Mobile — default ============ */
+
+.pageTitle {
+  font-family: var(--font-serif);
+  font-size: 40px;
+  font-weight: var(--fw-regular);
+  line-height: 44px;
+  color: var(--color-heading);
+}
+
+.pageSubtitle {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: var(--fw-regular);
+  line-height: 24px;
+}
+
+.captionName {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: var(--fw-regular);
+  line-height: 28px;
+  color: var(--color-heading);
+}
+
+.captionText {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: var(--fw-medium);
+  line-height: 24px;
+  color: var(--color-heading);
+}
+
+.creditText {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: var(--fw-regular);
+  line-height: 20px;
+}
+
+.statusText {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  font-weight: var(--fw-regular);
+  line-height: 28px;
+}
+
+/* ========= Tablet ========== */
+
+@media screen and (min-width: 744px) {
+  .pageTitle {
+    font-size: 56px;
+    line-height: 60px;
+  }
+
+  .pageSubtitle {
+    font-size: 18px;
+    line-height: 28px;
+  }
+}
+
+/* ========= Desktop =========== */
+
+@media screen and (min-width: 1440px) {
+  .pageTitle {
+    font-size: 72px;
+    line-height: 76px;
+  }
+
+  .captionName {
+    font-size: 28px;
+    line-height: 32px;
+  }
+}

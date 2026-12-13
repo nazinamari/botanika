@@ -1,0 +1,22 @@
+:root {
+  /** Fonts */
+  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --font-sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --fw-regular: 400;
+  --fw-medium: 500;
+
+  /** Colors: light palette */
+  --color-page-bg: #f8f4eb;
+  --color-surface: #fffcf5;
+  --color-text: #173c2a;
+  --color-heading: #173c2a;
+  --color-accent: #2f6147;
+  --color-text-muted: #4d6356;
+  --color-error: #a23b2a;
+
+  /** Effects */
+  --radius-card: 12px;
+  --shadow-card: 0 1px 3px rgb(23 60 42 / 0.08), 0 4px 12px rgb(23 60 42 / 0.06);
+  --focus-ring: 2px solid var(--color-accent);
+}

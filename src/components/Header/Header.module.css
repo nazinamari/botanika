@@ -1,0 +1,16 @@
+.header {
+  padding-top: 32px;
+  padding-bottom: 24px;
+}
+
+.subtitle {
+  margin-top: 4px;
+  color: var(--color-text);
+}
+
+@media (min-width: 744px) {
+  .header {
+    padding-top: 48px;
+    padding-bottom: 32px;
+  }
+}
